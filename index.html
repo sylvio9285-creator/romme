@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5b3f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style>
+<script>window.ROMME_PWA = true;</script>
+<title>Rommé-Block</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: Spieltisch – oben vier Spielerkarten mit Summen, darunter Eingabe links und Rundenblock rechts (Tablet quer), auf schmalen Geräten untereinander. */
+:root {
+  --bg: #eef2ee;
+  --surface: #ffffff;
+  --surface-2: #f5f8f5;
+  --fg: #17221b;
+  --muted: #5d6b62;
+  --line: #d5ddd7;
+  --felt: #1f5b3f;
+  --felt-fg: #ffffff;
+  --accent: #b8323f;
+  --gold: #a87a12;
+  --p0: #c2410c; --p1: #7c3aed; --p2: #0e7490; --p3: #be185d;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 14px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1612; --surface: #18221c; --surface-2: #1d2922; --fg: #e8efe9; --muted: #9db0a4; --line: #2c3a31;
+  --felt: #2f7a55; --felt-fg: #ffffff; --accent: #f06470; --gold: #e0b44a;
+  --p0: #fb923c; --p1: #a78bfa; --p2: #22d3ee; --p3: #f472b6; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1612; --surface: #18221c; --surface-2: #1d2922; --fg: #e8efe9; --muted: #9db0a4; --line: #2c3a31;
+  --felt: #2f7a55; --felt-fg: #ffffff; --accent: #f06470; --gold: #e0b44a;
+  --p0: #fb923c; --p1: #a78bfa; --p2: #22d3ee; --p3: #f472b6; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--f-body); font-size: 16px; line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 1200px; margin: 0 auto; padding-block: 16px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+h1, h2 { font-family: var(--f-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; font-weight: 600; }
+.num { font-variant-numeric: tabular-nums; }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 10px 16px; min-height: 48px; font-weight: 600; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary { background: var(--felt); color: var(--felt-fg); border-color: var(--felt); }
+button.danger { color: var(--accent); }
+button.ghost { background: transparent; }
+button:disabled { opacity: .45; cursor: default; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.suits { color: var(--accent); font-size: 1.2rem; letter-spacing: .15em; }
+.suits b { color: var(--fg); font-weight: 400; }
+.meta { color: var(--muted); font-size: .9rem; }
+.top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Spielerkarten */
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pcard { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px 12px; display: grid; gap: 2px; overflow: hidden; }
+.pcard::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--pc); }
+.pcard .name { font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pcard .total { font-family: var(--f-display); font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1; letter-spacing: -0.02em; }
+.pcard .sub { color: var(--muted); font-size: .85rem; }
+.pcard.lead { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; }
+.badge { font-size: .72rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: var(--gold); color: var(--surface); white-space: nowrap; }
+.rank { font-size: .8rem; color: var(--muted); font-weight: 500; }
+
+.main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px; align-items: start; }
+@media (max-width: 880px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; display: grid; gap: 14px; min-width: 0; align-content: start; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hint { color: var(--muted); font-size: .88rem; margin: 0; }
+
+/* Eingabe */
+.entry { display: grid; gap: 10px; }
+.erow { display: grid; grid-template-columns: minmax(0, 1fr) 120px auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 2px solid transparent; }
+.erow.out { border-color: var(--felt); }
+.erow label { font-weight: 600; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc); flex: none; }
+.erow input { width: 100%; font: inherit; font-size: 1.35rem; font-weight: 600; text-align: right; padding: 8px 12px; min-height: 52px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font-variant-numeric: tabular-nums; }
+.erow input:disabled { opacity: .5; }
+.outbtn { min-height: 48px; padding: 8px 12px; font-size: .85rem; white-space: nowrap; }
+.erow.out .outbtn { background: var(--felt); color: var(--felt-fg); border-color: var(--felt); }
+@media (max-width: 460px) { .erow { grid-template-columns: minmax(0, 1fr) 96px; } .outbtn { grid-column: 1 / -1; } }
+.hand { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px dashed var(--line); font-weight: 600; cursor: pointer; }
+.hand input { width: 26px; height: 26px; accent-color: var(--accent); }
+.hand small { display: block; font-weight: 400; color: var(--muted); }
+.hand.off { opacity: .5; cursor: default; }
+.preview { font-size: .9rem; color: var(--muted); min-height: 1.3em; }
+.err { color: var(--accent); font-weight: 600; font-size: .92rem; min-height: 1.3em; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.actions .primary { flex: 1 1 200px; font-size: 1.1rem; }
+
+/* Rundenblock */
+.tablebox { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; color: var(--muted); }
+thead th { font-size: .78rem; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); position: sticky; top: 0; }
+thead th span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--pc); margin-right: 6px; vertical-align: middle; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--surface-2); }
+tbody tr.editing { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+td.win { color: var(--felt); font-weight: 700; }
+td .x2 { font-size: .7rem; font-weight: 700; color: var(--accent); margin-left: 4px; }
+tfoot td { font-weight: 800; font-family: var(--f-display); font-size: 1.15rem; border-bottom: 0; background: var(--surface-2); }
+.empty { padding: 26px; text-align: center; color: var(--muted); }
+
+/* Statistik & Sicherung */
+.lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 880px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 460px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stat { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.stat b { display: block; font-family: var(--f-display); font-size: 1.8rem; line-height: 1.1; }
+.stat span { color: var(--muted); font-size: .85rem; }
+.history { display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+.hist { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: .9rem; }
+.hist .w { font-weight: 600; }
+textarea { width: 100%; min-height: 90px; font: .82rem/1.4 ui-monospace, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); }
+.setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+select { font: inherit; padding: 10px; min-height: 48px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+
+/* Dialog */
+.overlay { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.dialog { background: var(--surface); color: var(--fg); border-radius: 16px; padding: 22px; max-width: 440px; width: 100%; display: grid; gap: 14px; box-shadow: 0 20px 60px rgb(0 0 0 / .3); }
+.dialog p { margin: 0; color: var(--muted); }
+.dialog .actions { justify-content: flex-end; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 600; z-index: 60; max-width: calc(100% - 32px); }
+@media (prefers-reduced-motion: no-preference) { .pcard .total { transition: color .2s; } .toast { animation: up .2s ease-out; } @keyframes up { from { opacity: 0; transform: translate(-50%, 8px); } } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Rommé-Block</h1>
+      <span class="suits" aria-hidden="true">♥<b>♠</b>♦<b>♣</b></span>
+      <span class="meta" id="gameMeta"></span>
+    </div>
+    <div class="top-actions">
+      <button id="btnUndo" class="ghost">Letzte Runde zurück</button>
+      <button id="btnEnd">Spiel beenden</button>
+    </div>
+  </header>
+
+  <section class="board" id="board" aria-label="Spielstand"></section>
+
+  <div class="main">
+    <section class="panel" aria-labelledby="entryTitle">
+      <div class="panel-head">
+        <h2 id="entryTitle">Runde 1 eintragen</h2>
+        <span class="meta">Punkte der Karten auf der Hand</span>
+      </div>
+      <div class="entry" id="entry"></div>
+      <label class="hand off" id="handLabel">
+        <input type="checkbox" id="handCb" disabled>
+        <span>Hand-Rommé<small id="handHint">Erst tippen, wer ausgelegt hat</small></span>
+      </label>
+      <div class="preview num" id="preview"></div>
+      <div class="err" id="err" role="alert"></div>
+      <div class="actions">
+        <button class="primary" id="btnSave">Runde speichern</button>
+        <button id="btnCancel" hidden>Abbrechen</button>
+        <button class="danger" id="btnDelete" hidden>Runde löschen</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="roundsTitle">
+      <div class="panel-head">
+        <h2 id="roundsTitle">Runden</h2>
+        <span class="meta">Zum Ändern auf eine Runde tippen</span>
+      </div>
+      <div class="tablebox" id="rounds"></div>
+    </section>
+  </div>
+
+  <div class="lower">
+    <section class="panel" aria-labelledby="statsTitle">
+      <h2 id="statsTitle">Gewonnene Spiele</h2>
+      <div class="stats" id="stats"></div>
+      <div class="history" id="history"></div>
+    </section>
+    <section class="panel" aria-labelledby="setTitle">
+      <h2 id="setTitle">Einstellungen &amp; Sicherung</h2>
+      <div class="setting">
+        <label for="lowWins">Wer gewinnt?</label>
+        <select id="lowWins">
+          <option value="1">Wenigste Punkte gewinnt</option>
+          <option value="0">Meiste Punkte gewinnt</option>
+        </select>
+      </div>
+      <p class="hint">Alle Spielstände werden auf diesem Gerät gespeichert. Mach ab und zu eine Sicherung, falls die Browserdaten gelöscht werden.</p>
+      <div class="actions">
+        <button id="btnCopy">Sicherung kopieren</button>
+        <button id="btnFile" hidden>Als Datei speichern</button>
+        <button id="btnRestore">Sicherung laden</button>
+      </div>
+      <textarea id="backup" placeholder="Zum Laden: Sicherung hier einfügen und dann „Sicherung laden“ tippen" aria-label="Sicherungstext"></textarea>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const KEY = 'romme-block-v1';
+  const NAMES = ['Christa', 'Ulrike', 'Sylvio', 'Sabine'];
+  const $ = (id) => document.getElementById(id);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+  function freshGame() { return { id: uid(), started: new Date().toISOString(), rounds: [] }; }
+  function defaultState() { return { v: 1, players: NAMES.slice(), lowWins: true, current: freshGame(), archive: [] }; }
+
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !S.current || !Array.isArray(S.players)) S = defaultState();
+
+  let storageOk = true;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); storageOk = true; }
+    catch (e) { storageOk = false; toast('Speichern auf dem Gerät nicht möglich. Bitte Sicherung kopieren.'); }
+  }
+
+  // Punkte einer Runde: wer ausgelegt hat bekommt 0, bei Hand-Rommé zählen die Punkte der anderen doppelt
+  function scored(r) { return r.pts.map((p, i) => i === r.winner ? 0 : p * (r.hand ? 2 : 1)); }
+  function totals(game) {
+    const t = [0, 0, 0, 0];
+    game.rounds.forEach(r => scored(r).forEach((p, i) => t[i] += p));
+    return t;
+  }
+  function leaders(t) {
+    const best = S.lowWins ? Math.min(...t) : Math.max(...t);
+    return t.map((v, i) => v === best ? i : -1).filter(i => i >= 0);
+  }
+
+  // Eingabe-Zustand
+  let editId = null;
+  let winner = null;
+
+  function buildEntry() {
+    const box = $('entry'); box.innerHTML = '';
+    S.players.forEach((n, i) => {
+      const row = document.createElement('div');
+      row.className = 'erow'; row.style.setProperty('--pc', `var(--p${i})`); row.id = 'row' + i;
+      row.innerHTML = `<label for="in${i}"><span class="dot"></span>${n}</label>
+        <input id="in${i}" type="number" inputmode="numeric" min="0" step="1" placeholder="0" enterkeyhint="next">
+        <button class="outbtn" type="button" id="out${i}">hat ausgelegt</button>`;
+      box.appendChild(row);
+      row.querySelector('input').addEventListener('input', updatePreview);
+      row.querySelector('input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); const nx = nextInput(i); nx ? nx.focus() : saveRound(); }
+      });
+      row.querySelector('.outbtn').addEventListener('click', () => setWinner(winner === i ? null : i));
+    });
+  }
+  function nextInput(i) { for (let k = i + 1; k < 4; k++) if (k !== winner) return $('in' + k); return null; }
+
+  function setWinner(w) {
+    winner = w;
+    for (let i = 0; i < 4; i++) {
+      const inp = $('in' + i), row = $('row' + i), b = $('out' + i);
+      row.classList.toggle('out', i === w);
+      inp.disabled = i === w;
+      if (i === w) inp.value = '';
+      inp.placeholder = i === w ? '0' : '0';
+      b.textContent = i === w ? 'ausgelegt ✓' : 'hat ausgelegt';
+    }
+    const cb = $('handCb');
+    cb.disabled = w === null; if (w === null) cb.checked = false;
+    $('handLabel').classList.toggle('off', w === null);
+    $('handHint').textContent = w === null ? 'Erst tippen, wer ausgelegt hat' : `${S.players[w]} legt alles auf einmal ab – Punkte der anderen zählen doppelt`;
+    updatePreview();
+  }
+
+  function readInputs() {
+    const pts = [], missing = [];
+    for (let i = 0; i < 4; i++) {
+      if (i === winner) { pts.push(0); continue; }
+      const raw = $('in' + i).value.trim();
+      if (raw === '') { missing.push(S.players[i]); pts.push(0); continue; }
+      const v = Math.round(Number(raw));
+      pts.push(isFinite(v) && v >= 0 ? v : NaN);
+    }
+    return { pts, missing };
+  }
+
+  function updatePreview() {
+    $('err').textContent = '';
+    const { pts } = readInputs();
+    if (!$('handCb').checked) { $('preview').textContent = ''; return; }
+    const s = scored({ pts, winner, hand: true });
+    $('preview').textContent = 'Wird eingetragen: ' + S.players.map((n, i) => `${n} ${isNaN(s[i]) ? '–' : s[i]}`).join(' · ');
+  }
+
+  function saveRound() {
+    const { pts, missing } = readInputs();
+    if (pts.some(isNaN)) { $('err').textContent = 'Bitte nur ganze Zahlen ab 0 eingeben.'; return; }
+    if (missing.length) { $('err').textContent = `Punkte fehlen für ${missing.join(', ')}. Bei 0 Punkten bitte 0 eintragen.`; return; }
+    const r = { pts, winner, hand: $('handCb').checked && winner !== null };
+    if (editId) {
+      const idx = S.current.rounds.findIndex(x => x.id === editId);
+      if (idx >= 0) Object.assign(S.current.rounds[idx], r);
+      toast(`Runde ${idx + 1} geändert`);
+    } else {
+      r.id = uid(); r.at = new Date().toISOString();
+      S.current.rounds.push(r);
+      toast(`Runde ${S.current.rounds.length} gespeichert`);
+    }
+    save(); resetEntry(); render();
+    const first = $('in0'); if (first && window.innerWidth > 880) first.focus({ preventScroll: true });
+  }
+
+  function resetEntry() {
+    editId = null;
+    for (let i = 0; i < 4; i++) $('in' + i).value = '';
+    $('handCb').checked = false;
+    setWinner(null);
+    $('btnCancel').hidden = true; $('btnDelete').hidden = true;
+    $('btnSave').textContent = 'Runde speichern';
+  }
+
+  function startEdit(id) {
+    const idx = S.current.rounds.findIndex(x => x.id === id);
+    if (idx < 0) return;
+    const r = S.current.rounds[idx];
+    editId = id;
+    setWinner(r.winner ?? null);
+    for (let i = 0; i < 4; i++) $('in' + i).value = i === r.winner ? '' : r.pts[i];
+    $('handCb').checked = !!r.hand;
+    $('btnCancel').hidden = false; $('btnDelete').hidden = false;
+    $('btnSave').textContent = 'Änderung speichern';
+    updatePreview(); render();
+    $('entryTitle').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function render() {
+    const g = S.current, t = totals(g), lead = g.rounds.length ? leaders(t) : [];
+    const d = new Date(g.started);
+    $('gameMeta').textContent = `Spiel vom ${d.toLocaleDateString('de-DE')} · ${g.rounds.length} ${g.rounds.length === 1 ? 'Runde' : 'Runden'}`;
+    const n = editId ? S.current.rounds.findIndex(x => x.id === editId) + 1 : g.rounds.length + 1;
+    $('entryTitle').textContent = editId ? `Runde ${n} ändern` : `Runde ${n} eintragen`;
+    $('btnUndo').disabled = !g.rounds.length;
+    $('btnEnd').disabled = !g.rounds.length;
+
+    // Spielerkarten
+    const wins = winsPerPlayer();
+    $('board').innerHTML = S.players.map((name, i) => {
+      const isLead = lead.includes(i);
+      const pos = 1 + t.filter(v => S.lowWins ? v < t[i] : v > t[i]).length;
+      const outs = g.rounds.filter(r => r.winner === i).length;
+      return `<article class="pcard${isLead ? ' lead' : ''}" style="--pc: var(--p${i})">
+        <div class="name"><span>${name}</span>${isLead ? '<span class="badge">vorne</span>' : (g.rounds.length ? `<span class="rank">Platz ${pos}</span>` : '')}</div>
+        <div class="total num">${t[i]}</div>
+        <div class="sub">${outs}× ausgelegt · ${wins[i]} Spiel${wins[i] === 1 ? '' : 'e'} gewonnen</div>
+      </article>`;
+    }).join('');
+
+    // Rundentabelle
+    if (!g.rounds.length) {
+      $('rounds').innerHTML = `<div class="empty">Noch keine Runde eingetragen.<br>Punkte links eingeben und „Runde speichern“ tippen.</div>`;
+    } else {
+      const head = `<thead><tr><th>Rd.</th>${S.players.map((n, i) => `<th style="--pc: var(--p${i})"><span></span>${n}</th>`).join('')}</tr></thead>`;
+      const body = g.rounds.map((r, k) => {
+        const s = scored(r);
+        return `<tr data-id="${r.id}" class="${r.id === editId ? 'editing' : ''}" tabindex="0"><td>${k + 1}</td>${s.map((p, i) =>
+          i === r.winner ? `<td class="win">0 ✓${r.hand ? '<span class="x2">HAND</span>' : ''}</td>` : `<td>${p}${r.hand ? '<span class="x2">×2</span>' : ''}</td>`).join('')}</tr>`;
+      }).reverse().join('');
+      const foot = `<tfoot><tr><td>Σ</td>${t.map(v => `<td>${v}</td>`).join('')}</tr></tfoot>`;
+      $('rounds').innerHTML = `<table>${head}${foot}<tbody>${body}</tbody></table>`;
+      $('rounds').querySelectorAll('tbody tr').forEach(tr => {
+        tr.addEventListener('click', () => startEdit(tr.dataset.id));
+        tr.addEventListener('keydown', e => { if (e.key === 'Enter') startEdit(tr.dataset.id); });
+      });
+    }
+
+    // Statistik
+    $('stats').innerHTML = S.players.map((n, i) => `<div class="stat" style="--pc: var(--p${i})"><b class="num">${wins[i]}</b><span>${n}</span></div>`).join('');
+    $('history').innerHTML = S.archive.length
+      ? S.archive.slice().reverse().map(a => {
+          const names = a.winners.map(i => S.players[i]).join(' & ');
+          return `<div class="hist"><span>${new Date(a.ended).toLocaleDateString('de-DE')} · ${a.rounds.length} Runden</span><span class="w">🏆 ${names}</span><span class="num">${a.totals.join(' / ')}</span></div>`;
+        }).join('')
+      : `<p class="hint">Hier erscheinen beendete Spiele mit Gewinner. Ein Spiel beendest du oben mit „Spiel beenden“.</p>`;
+    $('lowWins').value = S.lowWins ? '1' : '0';
+  }
+
+  function winsPerPlayer() {
+    const w = [0, 0, 0, 0];
+    S.archive.forEach(a => a.winners.forEach(i => w[i]++));
+    return w;
+  }
+
+  // Dialog im Seiteninneren (confirm() ist in manchen Umgebungen gesperrt)
+  function ask(title, text, okLabel, onOk, danger) {
+    const o = document.createElement('div');
+    o.className = 'overlay';
+    o.innerHTML = `<div class="dialog" role="dialog" aria-modal="true"><h2>${title}</h2><p>${text}</p>
+      <div class="actions"><button id="dlgNo">Abbrechen</button><button id="dlgOk" class="${danger ? 'danger' : 'primary'}">${okLabel}</button></div></div>`;
+    document.body.appendChild(o);
+    const close = () => o.remove();
+    o.querySelector('#dlgNo').onclick = close;
+    o.addEventListener('click', e => { if (e.target === o) close(); });
+    o.querySelector('#dlgOk').onclick = () => { close(); onOk(); };
+    o.querySelector('#dlgOk').focus();
+  }
+
+  let toastT;
+  function toast(msg) {
+    document.querySelectorAll('.toast').forEach(x => x.remove());
+    const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
+    document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 2200);
+  }
+
+  $('btnSave').onclick = saveRound;
+  $('btnCancel').onclick = () => { resetEntry(); render(); };
+  $('btnDelete').onclick = () => {
+    const idx = S.current.rounds.findIndex(x => x.id === editId);
+    ask(`Runde ${idx + 1} löschen?`, 'Die Punkte dieser Runde werden aus allen Summen entfernt.', 'Löschen', () => {
+      S.current.rounds.splice(idx, 1); save(); resetEntry(); render(); toast('Runde gelöscht');
+    }, true);
+  };
+  $('handCb').onchange = updatePreview;
+  $('btnUndo').onclick = () => {
+    const n = S.current.rounds.length; if (!n) return;
+    ask(`Runde ${n} zurücknehmen?`, 'Die zuletzt eingetragene Runde wird gelöscht.', 'Zurücknehmen', () => {
+      S.current.rounds.pop(); save(); resetEntry(); render(); toast(`Runde ${n} zurückgenommen`);
+    }, true);
+  };
+  $('btnEnd').onclick = () => {
+    const t = totals(S.current), w = leaders(t);
+    ask('Spiel beenden?', `Gewinner: <b>${w.map(i => S.players[i]).join(' & ')}</b> mit ${t[w[0]]} Punkten. Das Spiel wird gespeichert und ein neues beginnt.`, 'Beenden & neues Spiel', () => {
+      S.archive.push({ id: S.current.id, started: S.current.started, ended: new Date().toISOString(), rounds: S.current.rounds, totals: t, winners: w });
+      S.current = freshGame(); save(); resetEntry(); render(); toast('Neues Spiel gestartet');
+    });
+  };
+  $('lowWins').onchange = (e) => { S.lowWins = e.target.value === '1'; save(); render(); };
+
+  function backupText() { return JSON.stringify(S); }
+  $('btnCopy').onclick = () => {
+    const txt = backupText(); $('backup').value = txt;
+    const done = () => toast('Sicherung kopiert');
+    const fallback = () => { $('backup').select(); toast('Text markiert – jetzt kopieren'); };
+    try { navigator.clipboard.writeText(txt).then(done, fallback); } catch (e) { fallback(); }
+  };
+  $('btnFile').onclick = () => {
+    try {
+      const blob = new Blob([backupText()], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `romme-sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('Datei wird gespeichert');
+    } catch (e) { toast('Datei speichern geht hier nicht. Bitte „Sicherung kopieren“ nutzen.'); }
+  };
+  $('btnRestore').onclick = () => {
+    let data;
+    try { data = JSON.parse($('backup').value); } catch (e) { data = null; }
+    if (!data || !data.current || !Array.isArray(data.archive)) { toast('Das ist keine gültige Sicherung.'); return; }
+    ask('Sicherung laden?', 'Der aktuelle Stand auf diesem Gerät wird durch die Sicherung ersetzt.', 'Laden', () => {
+      S = data; save(); resetEntry(); render(); $('backup').value = ''; toast('Sicherung geladen');
+    }, true);
+  };
+
+  // Bildschirm während des Spiels anlassen
+  async function wake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') await navigator.wakeLock.request('screen'); } catch (e) {} }
+  document.addEventListener('visibilitychange', wake); wake();
+
+  if (window.ROMME_PWA) $('btnFile').hidden = false;
+  buildEntry(); setWinner(null); render();
+
+  if (window.ROMME_PWA && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+</script>
+
+</body>
+</html>
